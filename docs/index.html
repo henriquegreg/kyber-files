@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Kyber Files · Post-Quantum Cryptography on FPGAs</title>
+  <meta name="description" content="The Kyber Files: two open-source FPGA hardware accelerators for ML-KEM (CRYSTALS-Kyber), the new post-quantum encryption standard, built with High-Level Synthesis for the PYNQ-Z2 and the Alveo U50.">
+  <meta property="og:title" content="The Kyber Files · The keys are out there">
+  <meta property="og:description" content="Hardware accelerators for ML-KEM, the post-quantum key-exchange standard, on embedded and datacenter FPGAs.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗂️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+  <!-- ===================== NAV ===================== -->
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="brand-x">K</span> The Kyber Files</a>
+    <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">☰</button>
+    <nav id="nav-links" class="nav-links">
+      <a href="#threat">01 Threat</a>
+      <a href="#suspect">02 Suspect</a>
+      <a href="#tools">03 Tools</a>
+      <a href="#pynq">04 PYNQ-Z2</a>
+      <a href="#alveo">05 Alveo U50</a>
+      <a href="#verdict">06 Verdict</a>
+      <a href="#review">07 Review</a>
+      <a href="#papers">Papers</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ===================== HERO ===================== -->
+    <section class="hero">
+      <div class="folder">
+        <div class="folder-tab">CASE No. FIPS-203</div>
+        <div class="folder-body">
+          <p class="classified">Department of Computer Engineering · Poli-USP</p>
+          <h1 class="title">The Kyber Files</h1>
+          <p class="tagline"><span id="typewriter" aria-label="The keys are out there.">&nbsp;</span><span class="caret" aria-hidden="true">|</span></p>
+          <p class="subtitle">A High-Level Synthesis approach to FPGA hardware accelerators for <strong>ML-KEM</strong>, the new standard that protects internet secrets from future quantum computers.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#threat">Open the case file ↓</a>
+            <a class="btn" href="#verdict">Skip to the verdict</a>
+          </div>
+          <div class="stamp stamp-hero" aria-hidden="true">QUANTUM-SAFE</div>
+          <div class="paperclip" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <aside class="brief">
+        <h2 class="brief-title">Case summary <span>(for busy agents)</span></h2>
+        <ul class="brief-list">
+          <li><b>The problem.</b> Quantum computers will be able to break the encryption that protects today's internet.</li>
+          <li><b>The new shield.</b> ML-KEM (formerly CRYSTALS-Kyber) is the new U.S. standard (FIPS 203, 2024) built to resist them, but it is heavier to compute.</li>
+          <li><b>What we built.</b> Two open-source hardware accelerators on FPGAs (reconfigurable chips): one for a small embedded board, one for a datacenter card.</li>
+          <li><b>What we found.</b> The custom hardware does the math in far fewer steps, but whether it ends up <em>faster</em> depends on the computer it is plugged into.</li>
+        </ul>
+        <div class="flashlight" id="flashlight" tabindex="0" aria-label="Hidden message, reveal with your cursor or by tapping">
+          <p class="flashlight-text">I WANT TO <s>BELIEVE</s> ENCRYPT</p>
+          <span class="flashlight-hint">🔦 move your flashlight here</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===================== FILE 01: THREAT ===================== -->
+    <section id="threat" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 01</span>
+        <h2>The Threat: harvest now, decrypt later</h2>
+      </div>
+      <div class="grid-2">
+        <div class="prose">
+          <p>Every time you open a banking app or a website with a padlock, your device and the server agree on a <span class="term" data-term="key">secret key</span> without ever sending it in the open. Today that trick relies on math problems (factoring huge numbers, discrete logarithms) that ordinary computers would need billions of years to solve.</p>
+          <p>A large enough <b>quantum computer</b> could solve them in hours using <em>Shor's algorithm</em>. Such machines don't exist yet, but there is a catch: an attacker can <b>record encrypted traffic today and decrypt it later</b>, once the hardware arrives. Medical records, state secrets and long-lived data are already at risk.</p>
+          <p>So the world is switching to <b>post-quantum cryptography</b>: new math that is hard even for quantum computers.</p>
+        </div>
+        <ol class="timeline">
+          <li><span class="tl-year">1994</span><span class="tl-text">Shor shows a quantum computer could break today's public-key crypto.</span></li>
+          <li><span class="tl-year">2016</span><span class="tl-text">NIST opens a worldwide competition for quantum-resistant algorithms.</span></li>
+          <li class="tl-hl"><span class="tl-year">2024</span><span class="tl-text"><b>CRYSTALS-Kyber wins</b> and becomes <b>ML-KEM</b> (standard FIPS 203).</span></li>
+          <li><span class="tl-year">2030</span><span class="tl-text">Quantum-vulnerable algorithms are deprecated by NIST.</span></li>
+          <li><span class="tl-year">2035</span><span class="tl-text">They are disallowed altogether.</span></li>
+        </ol>
+      </div>
+      <div class="note-card">
+        <span class="pin" aria-hidden="true"></span>
+        <p><b>Why it matters for hardware:</b> an ML-KEM-768 public key is over <b>1,000 bytes</b>, versus <b>32 bytes</b> for today's popular X25519. Every connection now does more work. Busy servers lose CPU time, and small IoT devices lose battery and speed. Dedicated hardware can help with both.</p>
+      </div>
+    </section>
+
+    <!-- ===================== FILE 02: SUSPECT ===================== -->
+    <section id="suspect" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 02</span>
+        <h2>The Suspect: how ML-KEM works</h2>
+      </div>
+      <p class="lead">ML-KEM is a <span class="term" data-term="kem">Key-Encapsulation Mechanism</span>: a protocol that lets two parties end up with the same secret key. Think of it as a padlock exchange in three moves. Click through the steps:</p>
+
+      <div class="kem" id="kem">
+        <div class="kem-steps" role="tablist" aria-label="ML-KEM steps">
+          <button role="tab" aria-selected="true" data-step="0">1 · KeyGen</button>
+          <button role="tab" aria-selected="false" data-step="1">2 · Encaps</button>
+          <button role="tab" aria-selected="false" data-step="2">3 · Decaps</button>
+        </div>
+        <div class="kem-stage">
+          <div class="actor actor-bob">
+            <div class="avatar">🕵️</div>
+            <div class="actor-name">Agent Bob</div>
+            <div class="inventory" id="inv-bob"></div>
+          </div>
+          <div class="channel">
+            <div class="channel-line"></div>
+            <div class="parcel" id="parcel"></div>
+            <div class="eve">👽 <span>Eavesdropper sees only the parcel</span></div>
+          </div>
+          <div class="actor actor-alice">
+            <div class="avatar">👩‍🔬</div>
+            <div class="actor-name">Agent Alice</div>
+            <div class="inventory" id="inv-alice"></div>
+          </div>
+        </div>
+        <p class="kem-caption" id="kem-caption" aria-live="polite"></p>
+      </div>
+
+      <div class="grid-2 mt">
+        <div class="prose">
+          <h3>Where does the "hard math" come from?</h3>
+          <p>ML-KEM hides its secrets in <b>lattices</b>, huge multidimensional grids of points. The public key is like a grid point that was nudged by a small amount of random <b>noise</b>. Undoing that tiny nudge sounds easy, but in hundreds of dimensions it is a puzzle (called <em>Module Learning With Errors</em>) that no known computer, classical or quantum, can solve efficiently.</p>
+          <p>In practice, the computer spends most of its time on two kinds of work:</p>
+          <ul class="ticks">
+            <li><b>Symmetric cryptography</b>: the <span class="term" data-term="keccak">Keccak / SHA-3</span> hash function, used to stir randomness and derive keys.</li>
+            <li><b>Polynomial arithmetic</b>: multiplying polynomials with 256 coefficients, made fast by the <span class="term" data-term="ntt">NTT</span>.</li>
+          </ul>
+          <p>ML-KEM comes in three strengths: <b>ML-KEM-512</b>, <b>-768</b> and <b>-1024</b> (higher number = more security = more work).</p>
+        </div>
+        <figure class="chart-card">
+          <figcaption>
+            <span class="chart-title">Where the time goes</span>
+            <span class="chart-sub">Share of CPU cycles running the reference ML-KEM code on the PYNQ-Z2's ARM Cortex-A9 processor (profiled with Linux perf)</span>
+          </figcaption>
+          <div id="chart-profile" class="chart"></div>
+          <p class="chart-foot">➜ Over <b>90%</b> of the work is hashing and polynomial math. Those became our targets.</p>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===================== FILE 03: TOOLS ===================== -->
+    <section id="tools" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 03</span>
+        <h2>The Tools: FPGAs and High-Level Synthesis</h2>
+      </div>
+      <div class="cards-3">
+        <article class="card">
+          <div class="card-icon">🍳</div>
+          <h3>A CPU is a master chef</h3>
+          <p>It can cook anything, but follows the recipe one step at a time, just very, very fast (billions of steps per second).</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🏭</div>
+          <h3>An FPGA is a custom kitchen</h3>
+          <p>A <span class="term" data-term="fpga">reconfigurable chip</span>: you rewire it into an assembly line built for <em>one</em> recipe, with many stations working in parallel. Each step is slower, but far fewer steps are needed.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">📜➜🔌</div>
+          <h3>HLS writes the blueprint</h3>
+          <p>Designing chips by hand is slow and error-prone. <span class="term" data-term="hls">High-Level Synthesis</span> turns ordinary C code into a hardware circuit, guided by hints called <em>pragmas</em>.</p>
+        </article>
+      </div>
+
+      <h3 class="mt">Our method, step by step</h3>
+      <p class="lead small">Both accelerators start from the <b>official C reference code</b> of ML-KEM, so the hardware gives bit-for-bit identical answers. Hover or tap each step.</p>
+      <ol class="flow" id="flow">
+        <li class="flow-step prep" tabindex="0" data-tip="The official ML-KEM C code and its test suite act as the 'golden model' that every later stage must match."><span>1</span>Reference C code</li>
+        <li class="flow-step prep" tabindex="0" data-tip="Loops get fixed bounds, data-dependent while-loops become bounded for-loops, and hardware interfaces are declared."><span>2</span>Refactor for HLS</li>
+        <li class="flow-step loop" tabindex="0" data-tip="Run the adapted C code in simulation and compare with the reference: same inputs must give the same outputs."><span>3</span>C simulation</li>
+        <li class="flow-step loop" tabindex="0" data-tip="Vitis HLS turns C into a circuit (RTL) and estimates its speed and size."><span>4</span>C synthesis</li>
+        <li class="flow-step loop" tabindex="0" data-tip="Read the reports, find the bottleneck, add or adjust one family of pragmas (pipelining, unrolling, memory partitioning), and repeat."><span>5</span>Analyze &amp; refine ↺</li>
+        <li class="flow-step hw" tabindex="0" data-tip="The circuit is placed on the real chip (Vivado / Vitis) and checked for timing and area."><span>6</span>Build for the board</li>
+        <li class="flow-step hw" tabindex="0" data-tip="Run on the real FPGA, check against official Known-Answer Tests (KATs), and only then measure speed and power."><span>7</span>Test on hardware</li>
+      </ol>
+      <p class="flow-tip" id="flow-tip" aria-live="polite">👆 Pick a step to read what happens there.</p>
+    </section>
+
+    <!-- ===================== FILE 04: PYNQ ===================== -->
+    <section id="pynq" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 04</span>
+        <h2>Agent #1: PYNQ-Z2, the field agent</h2>
+      </div>
+
+      <div class="agent">
+        <figure class="polaroid tilt-l">
+          <img src="assets/img/pynq-z2.jpg" alt="The PYNQ-Z2 development board, a small green circuit board" loading="lazy" width="1000" height="666">
+          <figcaption>Subject: PYNQ-Z2 (Zynq-7020).<br><small>Photo: AMD / TUL</small></figcaption>
+        </figure>
+        <div class="dossier">
+          <dl class="profile">
+            <dt>Type</dt><dd>Small, low-power board (SoC): an ARM processor and an FPGA on the same chip</dd>
+            <dt>Host</dt><dd>ARM Cortex-A9 @ 650 MHz</dd>
+            <dt>Hardware clock</dt><dd>50 MHz</dd>
+            <dt>Mission</dt><dd>Help the embedded processor with its heaviest chores (IoT / edge devices)</dd>
+            <dt>Strategy</dt><dd><b>Hardware/software co-design.</b> Profile the code, then offload only the hot spots</dd>
+          </dl>
+          <div class="stamp stamp-small" aria-hidden="true">CO-DESIGN</div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat-num" data-count="22.3" data-dec="1">0</span><span class="stat-unit">×</span><span class="stat-label">fewer cycles for a single hardware routine</span></div>
+        <div class="stat"><span class="stat-num" data-count="1.39" data-dec="2">0</span><span class="stat-unit">×</span><span class="stat-label">faster complete operations (best case; 1.22 to 1.39×)</span></div>
+        <div class="stat"><span class="stat-num" data-count="0.22" data-dec="2">0</span><span class="stat-unit">W</span><span class="stat-label">extra power for the FPGA logic, less than a small LED night-light</span></div>
+        <div class="stat"><span class="stat-num" data-count="28" data-dec="0">0</span><span class="stat-unit">%</span><span class="stat-label">of the chip's logic used, leaving room to spare</span></div>
+      </div>
+
+      <div class="grid-2 mt">
+        <div class="prose">
+          <h3>What was moved to hardware</h3>
+          <p>Guided by the profile in File 02, we packed <b>six routines</b> into a single hardware block: the <b>Keccak permutation</b> (the engine behind every SHA-3/SHAKE call) and five <b>polynomial-vector</b> operations (NTT, inverse NTT, multiplication, addition, reduction).</p>
+          <p>The processor sends an <b>operation code</b> saying which routine to run. The rest of the ML-KEM program stays unchanged: only those function calls are swapped for hardware calls.</p>
+          <h3>The "paperwork" problem</h3>
+          <p>Each hardware call has a fixed cost: copy the data into shared memory, start the block, wait and check until it's done, copy the result back. That's about <b>62–66 µs per call</b>, which is sometimes longer than the computation itself!</p>
+        </div>
+        <figure class="diagram-card">
+          <figcaption class="chart-title">How one call works</figcaption>
+          <svg viewBox="0 0 420 300" class="diagram" role="img" aria-labelledby="pynq-diag-title">
+            <title id="pynq-diag-title">The ARM processor and the accelerator share DDR memory. The processor copies data in, writes the operation code, starts the accelerator, polls until done, and copies the result out.</title>
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b2a33"/></marker>
+            </defs>
+            <rect x="10" y="20" width="185" height="270" rx="14" class="d-zone-ps"/>
+            <text x="102" y="42" class="d-zone-label">Processor side (PS)</text>
+            <rect x="225" y="20" width="185" height="270" rx="14" class="d-zone-pl"/>
+            <text x="317" y="42" class="d-zone-label">FPGA side (PL)</text>
+            <rect x="40" y="62" width="125" height="60" rx="10" class="d-box"/>
+            <text x="102" y="88" class="d-text">ARM Cortex-A9</text>
+            <text x="102" y="106" class="d-small">runs ML-KEM</text>
+            <rect x="40" y="205" width="125" height="60" rx="10" class="d-box d-mem"/>
+            <text x="102" y="231" class="d-text">DDR memory</text>
+            <text x="102" y="249" class="d-small">shared buffers</text>
+            <rect x="250" y="95" width="135" height="140" rx="10" class="d-box d-acc"/>
+            <text x="317" y="120" class="d-text">Accelerator</text>
+            <text x="317" y="138" class="d-small">(one HLS block)</text>
+            <text x="317" y="166" class="d-small">① load</text>
+            <text x="317" y="184" class="d-small">② compute</text>
+            <text x="317" y="202" class="d-small">③ store</text>
+            <line x1="102" y1="124" x2="102" y2="202" class="d-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <text x="110" y="168" class="d-note d-note-l">copy</text>
+            <line x1="167" y1="80" x2="248" y2="112" class="d-line d-ctrl" marker-end="url(#arr)"/>
+            <text x="208" y="80" class="d-note">op + start</text>
+            <line x1="248" y1="130" x2="167" y2="104" class="d-line d-ctrl" marker-end="url(#arr)"/>
+            <text x="200" y="135" class="d-note">done?</text>
+            <line x1="248" y1="215" x2="167" y2="230" class="d-line d-data" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <text x="207" y="248" class="d-note">AXI data</text>
+            <circle cx="0" cy="0" r="6" class="d-packet" id="pynq-packet"/>
+          </svg>
+        </figure>
+      </div>
+
+      <figure class="chart-card mt">
+        <figcaption>
+          <span class="chart-title">Speed-up per hardware routine, with and without the paperwork</span>
+          <span class="chart-sub">How many times fewer clock cycles than the ARM processor (higher is better). Average of 1,000 runs.</span>
+        </figcaption>
+        <div class="toggle" data-target="chart-prims" role="group" aria-label="Security level">
+          <button aria-pressed="false" data-level="512">ML-KEM-512</button>
+          <button aria-pressed="true" data-level="768">ML-KEM-768</button>
+          <button aria-pressed="false" data-level="1024">ML-KEM-1024</button>
+        </div>
+        <div id="chart-prims" class="chart"></div>
+        <p class="chart-foot">➜ The hardware alone is up to <b>22×</b> more efficient, but the fixed cost of each call shrinks the real gain to <b>4–12×</b>.</p>
+      </figure>
+
+      <figure class="chart-card mt">
+        <figcaption>
+          <span class="chart-title">Complete ML-KEM operations: software vs. co-design</span>
+          <span class="chart-sub">Time for one full operation in milliseconds (lower is better). Median of 1,000 runs.</span>
+        </figcaption>
+        <div class="toggle" data-target="chart-pynq-e2e" role="group" aria-label="Security level">
+          <button aria-pressed="false" data-level="512">ML-KEM-512</button>
+          <button aria-pressed="true" data-level="768">ML-KEM-768</button>
+          <button aria-pressed="false" data-level="1024">ML-KEM-1024</button>
+        </div>
+        <div id="chart-pynq-e2e" class="chart"></div>
+        <p class="chart-foot">➜ Every operation got faster: <b>1.22–1.39×</b> overall, and the gain grows with the security level. At ML-KEM-768 the board goes from 492 to 656 key generations per second.</p>
+      </figure>
+    </section>
+
+    <!-- ===================== FILE 05: ALVEO ===================== -->
+    <section id="alveo" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 05</span>
+        <h2>Agent #2: Alveo U50, the datacenter heavyweight</h2>
+      </div>
+
+      <div class="agent">
+        <figure class="polaroid tilt-r">
+          <img src="assets/img/alveo-u50.jpg" alt="The Alveo U50 accelerator card, a red PCIe card" loading="lazy" width="900" height="778">
+          <figcaption>Subject: Alveo U50 (PCIe card with HBM memory).<br><small>Photo: AMD / Xilinx</small></figcaption>
+        </figure>
+        <div class="dossier">
+          <dl class="profile">
+            <dt>Type</dt><dd>Datacenter accelerator card, plugged into a PC through <span class="term" data-term="pcie">PCIe</span></dd>
+            <dt>Host</dt><dd>Intel Core i5-11400 @ 4.4 GHz</dd>
+            <dt>Hardware clock</dt><dd>500 MHz</dd>
+            <dt>Mission</dt><dd>Run the <em>entire</em> ML-KEM operation in hardware (servers, high-volume services)</dd>
+            <dt>Strategy</dt><dd><b>Full offload.</b> One launch per operation: all intermediate data stay on the chip</dd>
+          </dl>
+          <div class="stamp stamp-small stamp-blue" aria-hidden="true">FULL OFFLOAD</div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat-num" data-count="27" data-dec="0">0</span><span class="stat-unit"></span><span class="stat-label">hardware kernels: 3 operations × 3 security levels × 3 versions</span></div>
+        <div class="stat"><span class="stat-num" data-count="4.1" data-dec="1">0</span><span class="stat-unit">×</span><span class="stat-label">fewer clock cycles than the 4.4 GHz CPU (2.9 to 4.1×)</span></div>
+        <div class="stat"><span class="stat-num" data-count="3.4" data-dec="1">0</span><span class="stat-unit">×</span><span class="stat-label">faster from v1 to v2 just by restructuring loops</span></div>
+        <div class="stat"><span class="stat-num" data-count="16" data-dec="0">0</span><span class="stat-unit">W</span><span class="stat-label">the card's power draw while doing nothing at all</span></div>
+      </div>
+
+      <h3 class="mt">Three versions, one algorithm</h3>
+      <p class="lead small">Every version computes exactly the same thing and passes the same official tests. Only the HLS "hints" change, one family at a time, so we can tell which idea helped.</p>
+      <div class="cards-3 versions">
+        <article class="card v1">
+          <span class="vtag">v1</span>
+          <h3>Direct port</h3>
+          <p>The reference code, made synthesizable with minimal changes. Loops run one after another, like the original C.</p>
+        </article>
+        <article class="card v2">
+          <span class="vtag">v2</span>
+          <h3>Loops unleashed</h3>
+          <p>Flatten the NTT loops so the pipeline never stalls, and run the 2–4 polynomial lanes <em>in parallel</em> instead of one by one.</p>
+        </article>
+        <article class="card v3">
+          <span class="vtag">v3</span>
+          <h3>Wider memory roads</h3>
+          <p>Split memories into banks, widen the data bus to 512 bits, give each port its own HBM channel. More memory, mixed results.</p>
+        </article>
+      </div>
+
+      <figure class="chart-card mt">
+        <figcaption>
+          <span class="chart-title">The plot twist: fewer steps ≠ less time</span>
+          <span class="chart-sub">Switch between <b>clock cycles</b> (amount of work) and <b>wall-clock time</b> (what a user actually waits). Lower is better. Mean of 1,000 runs.</span>
+        </figcaption>
+        <div class="toggle-row">
+          <div class="toggle" data-target="chart-alveo" data-kind="mode" role="group" aria-label="Metric">
+            <button aria-pressed="true" data-mode="cycles">Clock cycles</button>
+            <button aria-pressed="false" data-mode="time">Wall-clock time</button>
+          </div>
+          <div class="toggle" data-target="chart-alveo" role="group" aria-label="Security level">
+            <button aria-pressed="false" data-level="512">512</button>
+            <button aria-pressed="true" data-level="768">768</button>
+            <button aria-pressed="false" data-level="1024">1024</button>
+          </div>
+        </div>
+        <div id="chart-alveo" class="chart"></div>
+        <p class="chart-foot" id="alveo-foot"></p>
+      </figure>
+
+      <div class="race-card mt">
+        <h3>The clock race 🏁</h3>
+        <p class="small">Encapsulation at ML-KEM-768. The FPGA needs <b>3.6× fewer steps</b>, but the CPU takes each step <b>8.8× faster</b> (4.4 GHz vs 500 MHz), and the card must also exchange data over PCIe. Animation slowed down ~20,000×.</p>
+        <div class="race">
+          <div class="lane">
+            <span class="lane-name">🖥️ Intel CPU</span>
+            <div class="track"><div class="runner cpu" id="run-cpu"></div></div>
+            <span class="lane-stat" id="stat-cpu">250.9k cycles · 57 µs</span>
+          </div>
+          <div class="lane">
+            <span class="lane-name">🟥 Alveo U50 (v3)</span>
+            <div class="track"><div class="runner fpga" id="run-fpga"></div><div class="runner pcie" id="run-pcie"></div></div>
+            <span class="lane-stat" id="stat-fpga">69.1k cycles · 138 µs + 64 µs PCIe</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="race-btn">▶ Start the race</button>
+        <p class="race-result" id="race-result" aria-live="polite"></p>
+      </div>
+
+      <div class="grid-2 mt">
+        <div class="note-card">
+          <span class="pin" aria-hidden="true"></span>
+          <h3>The PCIe toll booth</h3>
+          <p>Every launch pays <b>49–75 µs</b> to move buffers between the PC and the card and to start the kernel. A whole software ML-KEM operation takes only <b>28–110 µs</b> on the fast CPU, so for a <em>single</em> operation the toll alone is comparable to the full job. The card shines when many operations are <b>batched</b> together.</p>
+        </div>
+        <div class="note-card">
+          <span class="pin" aria-hidden="true"></span>
+          <h3>The 16-watt floor</h3>
+          <p>We measured power with the card's real sensors (and Intel RAPL for the CPU). The board draws about <b>16 W even when idle</b>, so energy per operation simply follows time. The best kernels used <b>1.1–1.7×</b> the CPU's energy. v2 cut energy by <b>2.4–3.3×</b> versus v1.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FILE 06: VERDICT ===================== -->
+    <section id="verdict" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 06</span>
+        <h2>The Verdict: Zynq or Alveo? It depends on the host.</h2>
+      </div>
+      <div class="verdict">
+        <div class="vcol">
+          <h3>PYNQ-Z2 <small>(embedded)</small></h3>
+          <ul>
+            <li><span class="ok">✔</span> Beats its processor in real time: <b>1.22–1.39×</b></li>
+            <li><span class="ok">✔</span> Tiny power budget: <b>+0.22 W</b></li>
+            <li><span class="meh">!</span> Many small calls, each paying <b>~64 µs</b> of overhead</li>
+            <li><span class="meh">!</span> Decryption alone got slightly slower (0.90–0.94×)</li>
+          </ul>
+          <div class="stamp stamp-mini">WINS</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="vcol">
+          <h3>Alveo U50 <small>(datacenter)</small></h3>
+          <ul>
+            <li><span class="ok">✔</span> Complete ML-KEM in hardware, <b>2.9–4.1×</b> fewer cycles</li>
+            <li><span class="ok">✔</span> One launch per operation, data stays on-chip</li>
+            <li><span class="meh">!</span> 2.2–3.0× slower in time against a 4.4 GHz CPU</li>
+            <li><span class="meh">!</span> 16 W idle floor: needs batching to pay off</li>
+          </ul>
+          <div class="stamp stamp-mini stamp-blue">NEEDS BATCHING</div>
+        </div>
+      </div>
+      <h3 class="mt">Lessons from the case</h3>
+      <div class="cards-3">
+        <article class="card lesson"><div class="card-icon">🧭</div><h3>Count steps <em>and</em> clocks</h3><p>An accelerator that does less work can still lose if the processor it's helping is much faster. The host matters as much as the hardware.</p></article>
+        <article class="card lesson"><div class="card-icon">📦</div><h3>Mind the delivery cost</h3><p>Moving data and starting the hardware has a fixed price. Offload big chunks of work, or batch many requests together.</p></article>
+        <article class="card lesson"><div class="card-icon">🔁</div><h3>HLS works, one hint at a time</h3><p>Loop restructuring gave the biggest wins. Not every optimization helps, so apply and measure them one family at a time.</p></article>
+      </div>
+    </section>
+
+    <!-- ===================== FILE 07: REVIEW ===================== -->
+    <section id="review" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FILE 07</span>
+        <h2>The Cold Case Review: what is missing in ML-KEM hardware research?</h2>
+      </div>
+      <p class="lead">Before building anything, we went through the archives. A <b>systematic literature review</b> (PRISMA protocol) screened every FPGA accelerator for ML-KEM we could find in Scopus, IEEE Xplore and Web of Science (2021–2026).</p>
+
+      <div class="funnel" aria-label="Study selection funnel">
+        <div class="funnel-row" style="--w:100%"><span>332</span> records found</div>
+        <div class="funnel-row" style="--w:81%"><span>270</span> after removing duplicates</div>
+        <div class="funnel-row" style="--w:42%"><span>70</span> read in full</div>
+        <div class="funnel-row hl" style="--w:30%"><span>61</span> studies analyzed</div>
+      </div>
+
+      <figure class="chart-card mt">
+        <figcaption>
+          <span class="chart-title">Clues found in the 61 studies</span>
+          <span class="chart-sub">How many of the 61 reviewed papers do each thing</span>
+        </figcaption>
+        <div id="chart-review" class="chart"></div>
+        <p class="chart-foot">➜ Most work polishes the polynomial math in isolation. Few studies report how the accelerator talks to a real computer, measure real energy, or share their code. Our two accelerators were designed to fill exactly those gaps.</p>
+      </figure>
+    </section>
+
+    <!-- ===================== GLOSSARY ===================== -->
+    <section id="glossary" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">FIELD NOTES</span>
+        <h2>Glossary for new agents</h2>
+      </div>
+      <div class="glossary" id="glossary-list"></div>
+    </section>
+
+    <!-- ===================== PAPERS ===================== -->
+    <section id="papers" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">EVIDENCE</span>
+        <h2>Publications</h2>
+      </div>
+      <h3>Published</h3>
+      <ul class="papers">
+        <li class="paper">
+          <span class="venue">SBSeg 2026</span>
+          <div>
+            <p class="ptitle">An HLS-Based Hardware Accelerator for ML-KEM Polynomial Operations</p>
+            <p class="pauth">H. G. Gimenez, E. T. Midorikawa, F. V. de Almeida, T. B. Paiva · Anais Estendidos do XXVI Simpósio Brasileiro de Cibersegurança, pp. 358–368</p>
+            <a class="doi" href="https://doi.org/10.5753/sbseg_estendido.2026.29274" target="_blank" rel="noopener">doi:10.5753/sbseg_estendido.2026.29274</a>
+          </div>
+        </li>
+        <li class="paper">
+          <span class="venue">SSCAD 2026</span>
+          <div>
+            <p class="ptitle">From Code to RTL: A Methodology for Analyzing the HLS Hardware Generation Process</p>
+            <p class="pauth">H. G. Gimenez, E. T. Midorikawa, F. V. de Almeida, L. M. Sato · Anais do XXVII Simpósio em Sistemas Computacionais de Alto Desempenho, pp. 126–139</p>
+            <a class="doi" href="https://doi.org/10.5753/sscad.2026.34690" target="_blank" rel="noopener">doi:10.5753/sscad.2026.34690</a>
+          </div>
+        </li>
+        <li class="paper">
+          <span class="venue">IEEE SIoT 2026</span>
+          <div>
+            <p class="ptitle">High-Level Synthesis-Based Hardware Acceleration of Ascon Lightweight Cryptography for IoT Devices</p>
+            <p class="pauth">H. G. Gimenez, F. V. de Almeida, V. T. Hayashi · 2026 Symposium on Internet of Things (SIoT)</p>
+            <a class="doi" href="https://doi.org/10.1109/SIoT73132.2026.11792507" target="_blank" rel="noopener">doi:10.1109/SIoT73132.2026.11792507</a>
+          </div>
+        </li>
+        <li class="paper">
+          <span class="venue">ERAD-SP 2026</span>
+          <div>
+            <p class="ptitle">Optimizing Matrix Multiplication on FPGAs using Spatial Parallelism and High-Level Synthesis</p>
+            <p class="pauth">H. G. Gimenez, E. T. Midorikawa, F. V. de Almeida, L. M. Sato · Anais da XVII Escola Regional de Alto Desempenho de São Paulo, pp. 53–56</p>
+            <a class="doi" href="https://doi.org/10.5753/eradsp.2026.30660" target="_blank" rel="noopener">doi:10.5753/eradsp.2026.30660</a>
+          </div>
+        </li>
+      </ul>
+      <h3 class="mt">Under review</h3>
+      <ul class="papers">
+        <li class="paper review">
+          <span class="venue">Journal</span>
+          <div>
+            <p class="ptitle">Zynq or Alveo? It Depends on the Host: Evaluating HLS Accelerators for ML-KEM on FPGAs</p>
+            <p class="pauth">H. G. Gimenez, F. V. de Almeida, T. B. Paiva, V. T. Hayashi</p>
+            <span class="badge">UNDER REVIEW</span>
+          </div>
+        </li>
+        <li class="paper review">
+          <span class="venue">Journal</span>
+          <div>
+            <p class="ptitle">What is Missing in ML-KEM Hardware Research? A Systematic Review of FPGA Accelerators</p>
+            <p class="pauth">H. G. Gimenez, F. V. de Almeida, T. B. Paiva, V. T. Hayashi</p>
+            <span class="badge">UNDER REVIEW</span>
+          </div>
+        </li>
+      </ul>
+
+      <h3 class="mt">Open-source code</h3>
+      <div class="repos">
+        <a class="repo" href="https://github.com/henriquegreg/pqc-kyber-hw-sw-accel" target="_blank" rel="noopener"><b>pqc-kyber-hw-sw-accel</b><span>PYNQ-Z2 hardware/software co-design</span></a>
+        <a class="repo" href="https://github.com/henriquegreg/ml-kem-hls" target="_blank" rel="noopener"><b>ml-kem-hls</b><span>Full ML-KEM accelerator for the Alveo U50</span></a>
+      </div>
+    </section>
+
+    <!-- ===================== TEAM ===================== -->
+    <section id="team" class="file reveal">
+      <div class="file-head">
+        <span class="file-no">PERSONNEL</span>
+        <h2>The agents on this case</h2>
+      </div>
+      <div class="team">
+        <div class="badge-card lead-agent">
+          <div class="badge-photo">HG</div>
+          <div>
+            <p class="badge-role">Special Agent · Author</p>
+            <p class="badge-name">Henrique Gregory Gimenez</p>
+            <p class="badge-links">
+              <a href="mailto:henriquegregory@usp.br">henriquegregory@usp.br</a> ·
+              <a href="https://orcid.org/0009-0003-9077-0315" target="_blank" rel="noopener">ORCID</a> ·
+              <a href="https://github.com/henriquegreg" target="_blank" rel="noopener">GitHub</a>
+            </p>
+          </div>
+        </div>
+        <div class="badge-card"><div class="badge-photo">FA</div><div><p class="badge-role">Advisor</p><p class="badge-name">Prof. Felipe Valencia de Almeida, Ph.D.</p></div></div>
+        <div class="badge-card"><div class="badge-photo">EM</div><div><p class="badge-role">Co-advisor</p><p class="badge-name">Prof. Edson Toshimi Midorikawa, Ph.D.</p></div></div>
+        <div class="badge-card"><div class="badge-photo">TP</div><div><p class="badge-role">Co-advisor</p><p class="badge-name">Prof. Thales Areco Bandiera Paiva, Ph.D.</p></div></div>
+      </div>
+      <p class="small mt">Undergraduate thesis (TCC) · Department of Computer Engineering and Digital Systems · Escola Politécnica, Universidade de São Paulo (USP), Brazil.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-big">The truth is out there. <span>So are the keys.</span> 🔑</p>
+    <p class="small">"The Kyber Files" is an affectionate nod to <em>The X-Files</em>. This project is not affiliated with the show or its owners. Board photos © their manufacturers.</p>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <script src="js/main.js"></script>
+</body>
+</html>
